@@ -4,6 +4,10 @@ title: 자율형 퀀트 자동매매 연구 플랫폼
 description: 정직한 백테스트 우선의 퀀트 리서치 플랫폼 — 리포트·대시보드 게시용
 theme: jekyll-theme-primer
 markdown: kramdown
+# 모든 마크다운 페이지에 공통 네비게이션 레이아웃(_layouts/default.html) 적용
+defaults:
+  - scope: {path: ""}
+    values: {layout: default}
 exclude:
   - src/
   - tests/

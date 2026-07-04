@@ -296,8 +296,28 @@ def build_dashboard(account: PaperAccount, market: MarketData,
   <div class='s muted'>체결 누적 {len(pf.fills)}건</div></div>
 </div>"""
 
+    # 사이트 공통 네비게이션 — GitHub Pages의 _layouts/default.html과 같은 구성.
+    # 대시보드는 Jekyll 처리를 거치지 않는 정적 HTML이라 직접 넣는다 (상대경로).
+    nav = """<nav class="sitenav">
+<a class="brand" href="../">📈 퀀트 플랫폼</a>
+<a href="dashboard.html" aria-current="page">대시보드</a>
+<a href="../docs/reports/latest/report.html">실데이터 리포트</a>
+<a href="../docs/reports/latest/walkforward_ma/walkforward_report.html">Walk-forward</a>
+<a href="../docs/ROADMAP.html">로드맵</a>
+</nav>
+<style>
+.sitenav{position:sticky;top:0;z-index:10;display:flex;gap:4px;flex-wrap:wrap;
+  padding:10px 16px;background:#0d1117;border-bottom:1px solid #30363d}
+.sitenav a{color:#c9d1d9;text-decoration:none;font-size:14px;font-weight:600;
+  padding:6px 12px;border-radius:6px}
+.sitenav a:hover{background:#21262d;color:#fff}
+.sitenav a.brand{color:#58a6ff}
+.sitenav a[aria-current]{background:#21262d;color:#fff}
+</style>"""
+
     html = f"""<title>퀀트 페이퍼 트레이딩 대시보드</title>
 <style>{_CSS}</style>
+{nav}
 <div class="wrap">
 <header><h1>퀀트 트레이딩 대시보드</h1><span class="badge">{mode_label}</span>
 <span class="stamp">기준일 {account.last_processed_date or '-'}</span></header>
