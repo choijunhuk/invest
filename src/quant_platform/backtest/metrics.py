@@ -88,3 +88,30 @@ def monthly_returns_table(equity: pd.Series) -> pd.DataFrame:
     return (monthly.to_frame("ret")
             .assign(year=lambda d: d.index.year, month=lambda d: d.index.month)
             .pivot_table(index="year", columns="month", values="ret"))
+
+
+def sharpe_block_bootstrap_ci(equity: pd.Series, n_boot: int = 1000,
+                              block: int = 21, ci: float = 0.95,
+                              seed: int = 0) -> tuple[float, float]:
+    """블록 부트스트랩 Sharpe 신뢰구간 — '우연히 좋은 결과'와 구분하는 장치.
+
+    - 일별 수익률을 block일(기본 1개월) 단위로 복원추출해 자기상관을 보존한다.
+      iid 부트스트랩은 변동성 군집을 무시해 구간을 과소평가한다.
+    - seed 고정으로 결정론 유지 (같은 equity → 같은 구간).
+    - 구간이 0을 포함하면 그 Sharpe는 우연과 구분되지 않는다.
+    """
+    rets = equity.pct_change().dropna().to_numpy()
+    n = len(rets)
+    if n < block * 2:
+        return float("nan"), float("nan")
+    rng = np.random.default_rng(seed)
+    n_blocks = int(np.ceil(n / block))
+    stats = np.empty(n_boot)
+    for b in range(n_boot):
+        starts = rng.integers(0, n - block + 1, n_blocks)
+        sample = np.concatenate([rets[s:s + block] for s in starts])[:n]
+        sd = sample.std()
+        stats[b] = sample.mean() / sd * np.sqrt(TRADING_DAYS) if sd > 0 else 0.0
+    alpha = (1.0 - ci) / 2
+    lo, hi = np.quantile(stats, [alpha, 1.0 - alpha])
+    return float(lo), float(hi)

@@ -16,6 +16,7 @@ from quant_platform.risk.manager import RiskManager
 from quant_platform.reporting.report import write_comparison_report
 from quant_platform.strategies.baselines import (TimeSeriesMomentum,
                                                  default_baselines)
+from quant_platform.strategies.cross_sectional import CrossSectionalMomentum
 from quant_platform.strategies.overlays import (RegimeFilterOverlay,
                                                 VolatilityTargetOverlay)
 from quant_platform.utils.config import load_config
@@ -55,6 +56,7 @@ def main() -> None:
         RegimeFilterOverlay(TimeSeriesMomentum(), bench_df),
         VolatilityTargetOverlay(TimeSeriesMomentum()),
         VolatilityTargetOverlay(RegimeFilterOverlay(TimeSeriesMomentum(), bench_df)),
+        CrossSectionalMomentum(),
     ]
     results = [engine.run(market, s) for s in strategies]
 

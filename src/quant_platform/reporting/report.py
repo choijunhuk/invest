@@ -21,7 +21,9 @@ import pandas as pd
 
 from quant_platform.backtest.engine import BacktestResult
 from quant_platform.backtest.metrics import (drawdown_series,
-                                             monthly_returns_table, summarize)
+                                             monthly_returns_table,
+                                             sharpe_block_bootstrap_ci,
+                                             summarize)
 from quant_platform.utils.config import Config
 from quant_platform.utils.logging import get_logger
 
@@ -38,9 +40,14 @@ def _metrics_table(results: list[BacktestResult],
                    benchmark_equity: pd.Series) -> pd.DataFrame:
     rows = {}
     for r in results:
-        rows[r.strategy_name] = summarize(r.equity, r.round_trips,
-                                          len(r.fills), benchmark_equity)
-    rows["benchmark(SPY B&H)"] = summarize(benchmark_equity, [], 0)
+        s = summarize(r.equity, r.round_trips, len(r.fills), benchmark_equity)
+        lo, hi = sharpe_block_bootstrap_ci(r.equity)
+        s["sharpe_95ci"] = f"{lo:.2f}~{hi:.2f}"
+        rows[r.strategy_name] = s
+    bench = summarize(benchmark_equity, [], 0)
+    lo, hi = sharpe_block_bootstrap_ci(benchmark_equity)
+    bench["sharpe_95ci"] = f"{lo:.2f}~{hi:.2f}"
+    rows["benchmark(SPY B&H)"] = bench
     df = pd.DataFrame(rows).T
     pct_cols = ["total_return", "cagr", "mdd", "win_rate",
                 "benchmark_cagr", "excess_cagr_vs_benchmark"]
@@ -110,7 +117,9 @@ def write_comparison_report(results: list[BacktestResult],
         lines += ["🚨 **비용 0 설정**: 이 결과는 거래 비용이 반영되지 않아 실제보다 낙관적입니다.", ""]
 
     lines += ["## 지표 요약", "",
-              _metrics_table(results, benchmark_equity).to_markdown(), ""]
+              _metrics_table(results, benchmark_equity).to_markdown(), "",
+              "`sharpe_95ci`: 블록 부트스트랩(월 단위 블록, 1000회) 95% 신뢰구간. "
+              "구간이 0을 포함하면 그 Sharpe는 우연과 구분되지 않는다.", ""]
 
     lines += ["## 차트", "",
               "![equity](equity_curves.png)", "", "![drawdown](drawdowns.png)", ""]

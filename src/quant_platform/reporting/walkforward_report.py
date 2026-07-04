@@ -87,6 +87,37 @@ def write_walkforward_report(wf: WalkForwardResult, config: Config,
               "![dist](is_distribution.png)", "",
               "전체 조합 원자료: `insample_all_combos.csv`", ""]
 
+    # 파라미터 성과 지형 heatmap — 그리드가 정확히 2차원일 때만.
+    # '뾰족한 최적점'(인접 셀과 성과가 급변)은 과최적화 신호,
+    # 완만한 고원이면 파라미터 선택이 노이즈에 덜 민감하다는 뜻이다.
+    param_cols = [c for c in all_is.columns
+                  if c != "window" and not c.startswith("is_")]
+    if len(param_cols) == 2:
+        p1, p2 = param_cols
+        pivot = all_is.pivot_table(index=p1, columns=p2,
+                                   values=f"is_{metric}", aggfunc="mean")
+        fig, ax = plt.subplots(figsize=(7, 5))
+        im = ax.imshow(pivot.to_numpy(), aspect="auto", cmap="viridis")
+        ax.set_xticks(range(len(pivot.columns)), pivot.columns)
+        ax.set_yticks(range(len(pivot.index)), pivot.index)
+        ax.set_xlabel(p2)
+        ax.set_ylabel(p1)
+        ax.set_title(f"Mean in-sample {metric} (all windows)")
+        for i in range(pivot.shape[0]):
+            for j in range(pivot.shape[1]):
+                v = pivot.iloc[i, j]
+                if pd.notna(v):
+                    ax.text(j, i, f"{v:.2f}", ha="center", va="center",
+                            color="white", fontsize=8)
+        fig.colorbar(im, ax=ax)
+        fig.tight_layout()
+        fig.savefig(out / "param_heatmap.png", dpi=120)
+        plt.close(fig)
+        lines += ["## 파라미터 성과 지형 (전 윈도우 평균)", "",
+                  "뾰족한 최적점(주변보다 홀로 높은 셀)은 과최적화 신호, "
+                  "완만한 고원은 선택이 노이즈에 강건하다는 신호다.", "",
+                  "![heatmap](param_heatmap.png)", ""]
+
     # 자동 과최적화 진단
     is_best = pd.Series([max(r[f"is_{metric}"] for r in w.insample_records)
                          for w in wf.windows])

@@ -31,21 +31,42 @@ uv run python scripts/build_dashboard.py config/paper.yaml # 페이퍼 계좌 �
 
 리포트는 `reports/output/`, 페이퍼 계좌 상태는 `state/`에 생성된다.
 
+## 웹으로 보기 (GitHub Pages)
+
+main에 push하면 자동으로 사이트가 갱신된다 (반영까지 1~2분).
+
+- 홈 (이 README): <https://choijunhuk.github.io/invest/>
+- **페이퍼 트레이딩 대시보드** (캔들·수익곡선·보유현황):
+  <https://choijunhuk.github.io/invest/reports/dashboard.html>
+- **최신 실데이터 리포트**:
+  <https://choijunhuk.github.io/invest/docs/reports/latest/report.html>
+- 최신 walk-forward 리포트:
+  <https://choijunhuk.github.io/invest/docs/reports/latest/walkforward_ma/walkforward_report.html>
+
+날짜별 스냅샷은 `docs/reports/` 아래에 보존된다.
+
 ## 실데이터 검증 결과 (2015-01 ~ 2026-07)
 
 전체 리포트: `docs/reports/2026-07-04-realdata/` (지표·차트·월별 수익률 포함).
 
-| 전략 | CAGR | MDD | Sharpe |
-|---|---|---|---|
-| ts_momentum | 37.7% | -51.1% | 1.16 |
-| ts_momentum+regime+voltarget | 9.1% | **-13.4%** | 1.10 |
-| ma_crossover | 16.8% | -19.2% | 1.19 |
-| SPY (벤치마크) | 13.8% | -33.7% | 0.82 |
+| 전략 | CAGR | MDD | Sharpe | Sharpe 95% CI |
+|---|---|---|---|---|
+| xs_momentum (상위 5 보유) | 45.6% | -54.3% | 1.23 | 0.70~1.80 |
+| ts_momentum | 37.7% | -51.1% | 1.16 | 0.61~1.73 |
+| ts_momentum+regime+voltarget | 9.1% | **-13.4%** | 1.10 | 0.49~1.69 |
+| ma_crossover | 16.8% | -19.2% | 1.19 | — |
+| SPY (벤치마크) | 13.8% | -33.7% | 0.82 | 0.31~1.39 |
 
-정직한 요약: 리스크 오버레이(변동성 타게팅+레짐 필터)는 낙폭을 크게 줄이지만
-수익도 크게 줄인다 — Sharpe 기준으로는 raw 모멘텀과 비등하다. 또한 이 유니버스는
-생존자 편향으로 절대 수익률이 상방 왜곡돼 있다. 해석 기준은 항상 상대 비교.
-walk-forward OOS(MA crossover)는 CAGR 19.9%, MDD -15.1%, Sharpe 1.34.
+정직한 요약:
+
+- 리스크 오버레이(변동성 타게팅+레짐 필터)는 낙폭을 크게 줄이지만 수익도
+  크게 줄인다 — Sharpe 기준으로는 raw 모멘텀과 비등하다.
+- 횡단면 모멘텀이 지표상 최고지만, "오늘 기준 대형주" 유니버스에서 상대
+  승자를 고르는 전략이라 **생존자 편향이 가장 심하게 작용한다**. 절대
+  수치를 믿지 말 것.
+- 부트스트랩 신뢰구간이 전략 간 크게 겹친다 — 이 유니버스·기간에서 전략
+  우열은 통계적으로 확정적이지 않다.
+- walk-forward OOS(MA crossover)는 CAGR 19.9%, MDD -15.1%, Sharpe 1.34.
 
 ## 구조
 

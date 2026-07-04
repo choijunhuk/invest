@@ -1,0 +1,14 @@
+# GitHub Pages 설정 — main 브랜치 루트를 정적 사이트로 게시한다.
+# README.md가 index로 렌더링되고, docs/의 마크다운 리포트도 HTML로 변환된다.
+title: 자율형 퀀트 자동매매 연구 플랫폼
+description: 정직한 백테스트 우선의 퀀트 리서치 플랫폼 — 리포트·대시보드 게시용
+theme: jekyll-theme-primer
+markdown: kramdown
+exclude:
+  - src/
+  - tests/
+  - scripts/
+  - notebooks/
+  - logs/
+  - uv.lock
+  - pyproject.toml

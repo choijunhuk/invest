@@ -84,10 +84,15 @@ class BacktestEngine:
 
         # 시그널은 티커별로 한 번에 계산한다. 전략 함수 자체의 no-lookahead는
         # tests/test_leakage.py가 별도로 증명하므로 여기서는 안심하고 벡터화.
-        signals = pd.DataFrame(
-            {t: strategy.generate_signals(market.frames[t]) for t in tickers},
-            index=dates,
-        ).fillna(0.0)
+        # 횡단면 전략(유니버스 전체를 봐야 하는 전략)은 패널 인터페이스 사용.
+        if hasattr(strategy, "generate_signal_panel"):
+            signals = (strategy.generate_signal_panel(market)
+                       .reindex(index=dates, columns=tickers).fillna(0.0))
+        else:
+            signals = pd.DataFrame(
+                {t: strategy.generate_signals(market.frames[t]) for t in tickers},
+                index=dates,
+            ).fillna(0.0)
         if not self.allow_short:
             signals = signals.clip(lower=0.0)
 
