@@ -1,0 +1,41 @@
+# ============================================================
+# 기본 설정 — 실행 모드의 기본값은 반드시 backtest (하드 제약 A-1)
+# 이 파일을 복사해서 실험별 설정을 만들어도 된다.
+# ============================================================
+
+mode: backtest        # backtest | paper | live (live는 3중 잠금 필요)
+
+# --- 실거래 잠금 (하드 제약 A-2) -----------------------------
+# live 모드는 아래 플래그 + 환경변수 CONFIRM_LIVE_TRADING
+# + 런타임 확인 프롬프트 3가지가 모두 충족돼야 켜진다.
+live_trading_enabled: false
+
+# --- 데이터 ---------------------------------------------------
+data:
+  source: yfinance
+  universe: [AAPL, MSFT, NVDA, AMZN, GOOGL, META, BRK-B, JPM, JNJ, XOM]
+  benchmark: SPY
+  start: "2015-01-01"
+  end: null            # null이면 오늘까지
+  cache_dir: data_cache
+
+# --- 백테스트 -------------------------------------------------
+backtest:
+  initial_cash: 100000.0
+  # 비용 기본값 0 금지 (하드 제약 C-8). bp = 0.01%
+  commission_bps: 1.0   # 미국 주식 위탁 수수료 (보수적으로 1bp)
+  slippage_bps: 5.0     # 다음 봉 시가 체결 가정에 대한 슬리피지
+  allow_short: false    # 기본은 롱/현금만. 숏은 명시적으로 켜야 한다.
+
+# --- 리스크 (하드 제약 B) --------------------------------------
+risk:
+  max_position_weight: 0.20      # 종목당 최대 비중 (포트폴리오 대비)
+  max_gross_exposure: 1.00       # 총 노출 한도 (레버리지 금지)
+  daily_loss_limit_pct: 0.03     # 일일 손실 3% 초과 시 신규 매수 차단
+  mdd_circuit_breaker_pct: 0.20  # 고점 대비 20% 낙폭 시 서킷 브레이커
+  max_order_equity_pct: 0.25     # 주문 1건 명목가액 상한 (fat-finger 방지)
+  max_price_deviation_pct: 0.10  # 직전 종가 대비 ±10% 넘는 주문가격 거부
+
+# --- 리포트 ---------------------------------------------------
+reporting:
+  output_dir: reports/output
