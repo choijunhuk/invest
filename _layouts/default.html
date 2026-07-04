@@ -4,14 +4,68 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ page.title | default: site.title }}</title>
-<link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}">
+<link rel="icon" href='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">📈</text></svg>'>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
+/* 랜딩(index.html)과 동일한 다크 토큰 — 상승 빨강/하락 파랑, 한국 시장 관례 */
+:root{
+  --ink:#0b0e14; --panel:#121826; --line:#232c3d;
+  --text:#dce3ee; --muted:#8b96a8;
+  --up:#ff5a5f; --down:#5b8cff;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ink);color:var(--text);
+  font-family:"Pretendard Variable",Pretendard,-apple-system,sans-serif;
+  line-height:1.7;-webkit-font-smoothing:antialiased}
+a:focus-visible{outline:2px solid var(--down);outline-offset:3px;border-radius:4px}
+
 .site-nav{position:sticky;top:0;z-index:10;display:flex;gap:4px;flex-wrap:wrap;
-  padding:10px 16px;background:#0d1117;border-bottom:1px solid #30363d}
-.site-nav a{color:#c9d1d9;text-decoration:none;font-size:14px;font-weight:600;
+  padding:10px 16px;background:rgba(11,14,20,.85);backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line)}
+.site-nav a{color:var(--text);text-decoration:none;font-size:14px;font-weight:600;
   padding:6px 12px;border-radius:6px}
-.site-nav a:hover{background:#21262d;color:#fff}
-.site-nav a.brand{color:#58a6ff}
+.site-nav a:hover{background:var(--panel)}
+.site-nav a.brand{color:var(--down)}
+
+main{max-width:1100px;margin:0 auto;padding:40px 24px 80px}
+main h1,main h2{font-family:"Gowun Batang",serif;line-height:1.35}
+main h1{font-size:clamp(26px,4vw,36px);margin:8px 0 20px;
+  padding-bottom:16px;border-bottom:1px solid var(--line)}
+main h2{font-size:22px;margin:44px 0 14px}
+main h3{font-size:17px;margin:32px 0 10px}
+main p,main li{color:var(--text)}
+main a{color:var(--down)}
+main strong{color:#fff}
+main hr{border:0;border-top:1px solid var(--line);margin:32px 0}
+main blockquote{margin:16px 0;padding:4px 18px;border-left:3px solid var(--down);
+  color:var(--muted)}
+
+main code{font-family:"IBM Plex Mono",monospace;font-size:.88em;
+  background:var(--panel);border:1px solid var(--line);
+  border-radius:5px;padding:1px 6px}
+main pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;
+  padding:16px;overflow-x:auto}
+main pre code{background:none;border:0;padding:0}
+
+/* 리포트 테이블 — 넓으니 가로 스크롤, 숫자는 mono */
+main table{display:block;overflow-x:auto;border-collapse:collapse;
+  font-family:"IBM Plex Mono",monospace;font-size:13px;line-height:1.5;
+  margin:18px 0;white-space:nowrap}
+main th,main td{border:1px solid var(--line);padding:7px 12px;text-align:right}
+main th:first-child,main td:first-child{text-align:left}
+main thead th{background:var(--panel);color:#fff;position:sticky;top:53px}
+main tbody tr:nth-child(even){background:rgba(18,24,38,.55)}
+
+/* matplotlib 차트는 흰 배경 PNG — 흰 카드로 감싸 의도된 모양으로 */
+main img{max-width:100%;background:#fff;padding:10px;border-radius:12px;
+  border:1px solid var(--line);margin:10px 0}
+
+footer.site-foot{border-top:1px solid var(--line)}
+footer.site-foot .in{max-width:1100px;margin:0 auto;padding:24px;
+  font-family:"IBM Plex Mono",monospace;font-size:12.5px;color:var(--muted)}
+footer.site-foot a{color:var(--down)}
 </style>
 </head>
 <body>
@@ -23,8 +77,12 @@
   <a href="{{ '/docs/ROADMAP.html' | relative_url }}">로드맵</a>
   <a href="{{ '/docs/DECISIONS.html' | relative_url }}">설계 결정</a>
 </nav>
-<div class="container-lg px-3 my-5 markdown-body">
+<main>
 {{ content }}
-</div>
+</main>
+<footer class="site-foot">
+  <div class="in">모든 수치는 실데이터 기준 · 생존자 편향 주의 (상대 비교로 해석) ·
+  <a href="https://github.com/choijunhuk/invest">github.com/choijunhuk/invest</a></div>
+</footer>
 </body>
 </html>
