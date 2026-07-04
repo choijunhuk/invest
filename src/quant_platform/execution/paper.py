@@ -37,6 +37,7 @@ class PaperAccount:
         self.peak_equity = initial_cash
         self.last_processed_date: str | None = None
         self.prev_close_prices: dict[str, float] = {}
+        self.equity_history: list[list] = []  # [date_str, equity] — 대시보드/리포트용
 
     # ---- 영속화 ----------------------------------------------------
     def save(self) -> None:
@@ -51,6 +52,7 @@ class PaperAccount:
             "peak_equity": self.peak_equity,
             "last_processed_date": self.last_processed_date,
             "prev_close_prices": self.prev_close_prices,
+            "equity_history": self.equity_history,
         }
         self.path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
 
@@ -71,6 +73,7 @@ class PaperAccount:
         acc.peak_equity = d["peak_equity"]
         acc.last_processed_date = d["last_processed_date"]
         acc.prev_close_prices = d["prev_close_prices"]
+        acc.equity_history = d.get("equity_history", [])
         return acc
 
 
@@ -133,6 +136,7 @@ class PaperTradingSession:
         acc.peak_equity = max(acc.peak_equity, equity)
         acc.last_processed_date = date_str
         acc.prev_close_prices = close_px
+        acc.equity_history.append([date_str, equity])
         acc.save()
 
         summary = {"status": "ok", "date": date_str, "equity": equity,

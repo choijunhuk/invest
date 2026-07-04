@@ -19,8 +19,13 @@ from quant_platform.strategies.baselines import MACrossover
 from quant_platform.utils.config import load_config
 from quant_platform.utils.logging import get_logger, setup_logging
 
-STATE_PATH = "state/paper_account.json"
 REPORT_DIR = "state/reports"
+
+
+def state_path_for(source: str) -> str:
+    """합성 데모 계좌와 실데이터 계좌는 절대 섞이면 안 된다."""
+    return ("state/paper_account.json" if source != "synthetic"
+            else "state/paper_account_demo.json")
 
 
 def main() -> None:
@@ -41,7 +46,8 @@ def main() -> None:
     market = load_universe(cfg.data.universe, cfg.data.start, cfg.data.end,
                            cfg.data.cache_dir, source=cfg.data.source)
 
-    account = PaperAccount.load(STATE_PATH, cfg.backtest.initial_cash)
+    account = PaperAccount.load(state_path_for(cfg.data.source),
+                                cfg.backtest.initial_cash)
     session = PaperTradingSession(
         account, RiskManager(cfg.risk),
         CostModel(cfg.backtest.commission_bps, cfg.backtest.slippage_bps))

@@ -25,6 +25,7 @@ uv run python scripts/run_baselines.py                   # baseline 5종 비교 
 uv run python scripts/run_baselines.py config/synthetic_demo.yaml   # 합성 데이터 데모 (네트워크 불필요)
 uv run python scripts/run_walkforward.py config/synthetic_demo.yaml # walk-forward 파라미터 탐색
 uv run python scripts/run_paper.py config/paper.yaml     # 페이퍼 트레이딩 일일 사이클
+uv run python scripts/run_ml_experiment.py config/synthetic_demo.yaml # ML 3종 vs baseline
 ```
 
 리포트는 `reports/output/`, 페이퍼 계좌 상태는 `state/`에 생성된다.
@@ -36,7 +37,7 @@ config/            YAML 설정 (기본 mode: backtest, live는 3중 잠금)
 src/quant_platform/
   data/            수집(yfinance/synthetic), 표준 OHLCV 스키마, parquet 캐시, 검증기
   features/        피처 11종 + no-lookahead 검증 유틸 (레지스트리 기반 전수 테스트)
-  strategies/      공통 Strategy 인터페이스 + baseline 5종 (B&H, MA, RSI, 볼린저, 모멘텀)
+  strategies/      공통 Strategy 인터페이스 + baseline 5종 + ML 3종 + 오버레이(변동성 타게팅)
   backtest/        이벤트 루프 엔진, 비용 모델, 지표 (CAGR/MDD/Sharpe/...)
   risk/            RiskManager + ApprovedOrder (우회 불가 관문)
   execution/       시뮬레이터 실행기, 페이퍼 트레이딩, 브로커 어댑터(dry-run)
@@ -61,7 +62,8 @@ notebooks/         탐색용 (프로덕션 로직 금지)
 
 ## 다음 단계
 
-- Phase 3 (ML 실험): **사용자 승인 대기** — walk-forward/purged CV 기반,
-  baseline을 OOS에서 이기지 못하면 그렇게 보고한다.
+- 개선 로드맵: `docs/ROADMAP.md` (실데이터 검증이 최우선).
+- Phase 3 (ML): 구현 완료 — 롤링 재학습으로 equity 전체가 OOS. baseline을
+  이기지 못하면 그렇게 보고한다 (run_ml_experiment.py가 stdout에 판정 출력).
 - 실거래: 인터페이스와 dry-run까지만 구현됨. 실계좌 전송 코드는 의도적으로
   미구현이며(`NotImplementedError`), 구현 자체가 사용자 승인 사항이다.
