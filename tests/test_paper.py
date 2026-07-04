@@ -90,3 +90,27 @@ def pf_cash_from_bt(bt, initial_cash):
         else:
             cash += f.fill_price * f.qty - f.commission
     return cash
+
+
+def test_seed_from_holdings_roundtrip(tmp_path):
+    path = tmp_path / "seeded.json"
+    acc = PaperAccount.seed_from_holdings(
+        path, cash=5000.0,
+        holdings={"AAPL": {"qty": 10, "avg_price": 200.0},
+                  "NVDA": {"qty": 25}},
+        last_close={"AAPL": 280.0, "NVDA": 160.0})
+    assert acc.portfolio.positions == {"AAPL": 10.0, "NVDA": 25.0}
+    assert acc.portfolio.cost_basis["AAPL"] == 10 * 200.0
+    assert acc.portfolio.cost_basis["NVDA"] == 25 * 160.0   # 평단 없으면 종가
+    assert acc.peak_equity == 5000.0 + 10 * 280.0 + 25 * 160.0
+    loaded = PaperAccount.load(path, 0.0)
+    assert loaded.portfolio.positions == acc.portfolio.positions
+    assert loaded.portfolio.cash == 5000.0
+
+
+def test_seed_refuses_to_overwrite(tmp_path):
+    path = tmp_path / "seeded.json"
+    PaperAccount.seed_from_holdings(path, 100.0, {}, {})
+    import pytest
+    with pytest.raises(FileExistsError):
+        PaperAccount.seed_from_holdings(path, 100.0, {}, {})

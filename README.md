@@ -86,6 +86,29 @@ docs/              DECISIONS.md (모든 설계 결정과 근거), DATA_LIMITATIO
 notebooks/         탐색용 (프로덕션 로직 금지)
 ```
 
+## 실전 운용 (실계좌 연동 없이 굴리는 법)
+
+이 플랫폼은 실계좌에 주문을 **전송하지 않는다** (하드 제약 A). 대신 실제
+계좌 상태를 시작점으로 넣고 매일 매매 제안을 받아, 실행 여부를 직접 결정한다.
+
+```bash
+# 1회: 증권사 앱 잔고 화면을 보고 보유 현황 입력
+cp config/my_holdings.example.yaml my_holdings.yaml   # 편집 (달러 예수금/보유/평단)
+uv run python scripts/init_account.py my_holdings.yaml
+
+# 매 거래일 (한국 시간 아침, 미국 장 마감 후):
+uv run python scripts/run_paper.py config/paper.yaml   # 매매 제안 + 리포트
+uv run python scripts/build_dashboard.py config/paper.yaml   # 대시보드 갱신
+```
+
+- 사이클이 낸 체결 내역(`state/reports/paper_YYYY-MM-DD.md`)이 "오늘 낼 주문"
+  제안이다. 실제로 낼지는 사용자가 증권사 앱에서 직접 판단·주문한다.
+- 미래에셋증권은 개인용 공개 트레이딩 API가 없다. 자동 주문까지 가려면
+  API를 제공하는 증권사(한국투자증권 KIS Developers 등)나 Alpaca 페이퍼
+  계좌가 필요하다 — `BrokerAdapter` 인터페이스가 그 자리다 (현재 dry-run만).
+- 실주문과 시뮬레이션이 어긋나면 (일부만 체결, 다른 가격 등) `my_holdings.yaml`을
+  다시 만들어 재초기화하면 된다 (`state/paper_account.json` 삭제 후).
+
 ## 체결·비용 가정
 
 - 시그널: t일 종가까지의 데이터 → 체결: **t+1일 시가** (수정주가 기준)

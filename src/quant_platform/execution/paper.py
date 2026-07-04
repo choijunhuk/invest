@@ -57,6 +57,40 @@ class PaperAccount:
         self.path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
 
     @classmethod
+    def seed_from_holdings(cls, path: str | Path, cash: float,
+                           holdings: dict[str, dict],
+                           last_close: dict[str, float]) -> "PaperAccount":
+        """실계좌 보유 현황(종목/수량/평단 + 달러 예수금)으로 계좌를 만든다.
+
+        이후의 일일 사이클이 "지금 내 실제 계좌 기준으로 무엇을 사고팔지"를
+        제안하게 하는 시작점. 체결은 여전히 시뮬레이션이며, 실제 주문 반영은
+        사용자가 직접 한다 (하드 제약 A: 실계좌 전송 없음).
+
+        - holdings: {ticker: {"qty": 수량, "avg_price": 평단(달러, 선택)}}
+        - avg_price가 없으면 최근 종가를 원가로 사용 (손익 추적만 부정확해짐)
+        - 기존 상태 파일이 있으면 덮어쓰지 않고 에러 — 이력 보호
+        """
+        p = Path(path)
+        if p.exists():
+            raise FileExistsError(
+                f"{p} 이미 존재 — 기존 계좌 이력을 지우려면 파일을 직접 삭제 후 재실행")
+        acc = cls(cash, p)
+        pf = acc.portfolio
+        for t, h in holdings.items():
+            qty = float(h["qty"])
+            if qty <= 0:
+                continue
+            pf.positions[t] = qty
+            pf.cost_basis[t] = qty * float(h.get("avg_price") or last_close[t])
+        acc.prev_close_prices = {t: float(last_close[t]) for t in pf.positions}
+        acc.peak_equity = pf.equity(acc.prev_close_prices)
+        acc.save()
+        logger.info("실계좌 보유 현황으로 페이퍼 계좌 생성", path=str(p),
+                    cash=cash, positions=dict(pf.positions),
+                    equity=round(acc.peak_equity, 2))
+        return acc
+
+    @classmethod
     def load(cls, path: str | Path, initial_cash: float) -> "PaperAccount":
         acc = cls(initial_cash, path)
         p = Path(path)

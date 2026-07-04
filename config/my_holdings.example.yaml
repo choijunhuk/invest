@@ -1,0 +1,14 @@
+# 실계좌 보유 현황 예시 — 복사해서 실제 값으로 채운 뒤:
+#   uv run python scripts/init_account.py my_holdings.yaml
+#
+# 증권사 앱(미래에셋 m.Stock 등)의 해외주식 잔고 화면 기준:
+# - cash_usd: 달러 예수금 (원화 예수금은 환전 전이면 제외)
+# - qty: 보유 수량, avg_price: 달러 평단 (선택 — 없으면 최근 종가로 대체)
+# - 티커는 야후 파이낸스 표기 (BRK.B → BRK-B)
+
+cash_usd: 5000.00
+
+positions:
+  AAPL: {qty: 10, avg_price: 231.20}
+  NVDA: {qty: 25, avg_price: 150.00}
+  MSFT: {qty: 5}
