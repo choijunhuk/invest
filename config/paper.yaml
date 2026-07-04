@@ -1,0 +1,30 @@
+# 페이퍼 트레이딩 설정. mode: paper — live는 여기서도 켤 수 없다.
+# 데모에서는 synthetic 소스, 실환경에서는 source를 yfinance로 바꾼다.
+
+mode: paper
+live_trading_enabled: false
+
+data:
+  source: synthetic
+  universe: [AAPL, MSFT, NVDA, AMZN, GOOGL, META, BRK-B, JPM, JNJ, XOM]
+  benchmark: SPY
+  start: "2024-01-01"
+  end: null
+  cache_dir: data_cache
+
+backtest:
+  initial_cash: 100000.0
+  commission_bps: 1.0
+  slippage_bps: 5.0
+  allow_short: false
+
+risk:
+  max_position_weight: 0.20
+  max_gross_exposure: 1.00
+  daily_loss_limit_pct: 0.03
+  mdd_circuit_breaker_pct: 0.20
+  max_order_equity_pct: 0.25
+  max_price_deviation_pct: 0.10
+
+reporting:
+  output_dir: reports/output

@@ -36,6 +36,27 @@ from quant_platform.utils.logging import get_logger
 logger = get_logger()
 
 
+def iter_rebalance_orders(signals: dict[str, float], positions: dict[str, float],
+                          open_px: dict[str, float], equity_fn, n_universe: int,
+                          date_str: str):
+    """목표 시그널 vs 실제 보유의 불일치에서 주문을 만들어낸다.
+
+    백테스트 엔진과 페이퍼 트레이딩이 이 함수를 공유한다 — "같은 전략,
+    같은 리스크, 같은 주문 생성"이라는 설계 원칙의 실체.
+    매도(청산) 먼저, 매수 나중 (매도 대금으로 매수 자금 확보).
+    equity_fn: 주문 시점 equity를 게으르게 평가 (앞선 체결 반영 위해).
+    """
+    for phase_sell in (True, False):
+        for t, target in signals.items():
+            held = positions.get(t, 0.0)
+            if phase_sell and target == 0.0 and held > 0:
+                yield Order(t, Side.SELL, held, open_px[t], date_str)
+            elif not phase_sell and target > 0.0 and held == 0:
+                qty = int((target / n_universe) * equity_fn() / open_px[t])
+                if qty > 0:
+                    yield Order(t, Side.BUY, float(qty), open_px[t], date_str)
+
+
 @dataclass
 class BacktestResult:
     strategy_name: str
@@ -86,34 +107,24 @@ class BacktestEngine:
                 sig = signals.iloc[i - 1]
                 day_start_equity = pf.equity(prev_close_prices)
 
-                # 매도(청산) 먼저 → 매수 자금 확보
-                for phase_sell in (True, False):
-                    for t in tickers:
-                        target = float(sig[t])
-                        held = pf.positions.get(t, 0.0)
-                        if phase_sell and target == 0.0 and held > 0:
-                            order = Order(t, Side.SELL, held, open_px[t], date_str)
-                        elif not phase_sell and target > 0.0 and held == 0:
-                            equity_now = pf.equity(open_px)
-                            qty = int((target / n) * equity_now / open_px[t])
-                            if qty <= 0:
-                                continue
-                            order = Order(t, Side.BUY, float(qty), open_px[t], date_str)
-                        else:
-                            continue
-
-                        state = PortfolioState(
-                            cash=pf.cash, positions=dict(pf.positions),
-                            last_prices=dict(prev_close_prices),
-                            equity=pf.equity(open_px),
-                            peak_equity=peak_equity,
-                            day_start_equity=day_start_equity,
-                        )
-                        decision = self.risk.approve(order, state)
-                        if decision.ok:
-                            self.executor.execute(decision.approved, open_px[t], pf)
-                        else:
-                            rejected.append((date_str, t, decision.rejection_reason))
+                orders = iter_rebalance_orders(
+                    {t: float(sig[t]) for t in tickers}, pf.positions,
+                    open_px, lambda: pf.equity(open_px), n, date_str)
+                for order in orders:
+                    state = PortfolioState(
+                        cash=pf.cash, positions=dict(pf.positions),
+                        last_prices=dict(prev_close_prices),
+                        equity=pf.equity(open_px),
+                        peak_equity=peak_equity,
+                        day_start_equity=day_start_equity,
+                    )
+                    decision = self.risk.approve(order, state)
+                    if decision.ok:
+                        self.executor.execute(decision.approved,
+                                              open_px[order.ticker], pf)
+                    else:
+                        rejected.append((date_str, order.ticker,
+                                         decision.rejection_reason))
 
             close_px = {t: float(closes.iloc[i][t]) for t in tickers}
             eq = pf.equity(close_px)
