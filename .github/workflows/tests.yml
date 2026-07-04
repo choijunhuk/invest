@@ -1,0 +1,16 @@
+# 모든 push/PR에서 전체 테스트를 돌린다.
+# 안전장치(잠금/우회 불가/누수) 테스트가 항상 통과함을 CI가 보증한다.
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+      - run: uv sync --frozen
+      - run: uv run pytest -v
