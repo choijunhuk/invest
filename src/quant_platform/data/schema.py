@@ -59,6 +59,10 @@ class MarketData:
     def tickers(self) -> list[str]:
         return list(self.frames.keys())
 
+    def window(self, start, end) -> "MarketData":
+        """[start, end] 구간의 부분 MarketData (walk-forward 분할용)."""
+        return MarketData({t: df.loc[start:end] for t, df in self.frames.items()})
+
     def panel(self, field: str) -> pd.DataFrame:
         """field(open/close 등)를 (date × ticker) DataFrame으로 반환."""
         return pd.DataFrame({t: df[field] for t, df in self.frames.items()},
