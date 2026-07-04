@@ -20,15 +20,32 @@
 
 ```bash
 uv sync                                                  # 의존성 설치
-uv run pytest                                            # 전체 테스트 (64개)
-uv run python scripts/run_baselines.py                   # baseline 5종 비교 (yfinance, 네트워크 필요)
+uv run pytest                                            # 전체 테스트 (78개)
+uv run python scripts/run_baselines.py                   # baseline 5종 + 오버레이 변형 3종 비교 (yfinance)
 uv run python scripts/run_baselines.py config/synthetic_demo.yaml   # 합성 데이터 데모 (네트워크 불필요)
 uv run python scripts/run_walkforward.py config/synthetic_demo.yaml # walk-forward 파라미터 탐색
-uv run python scripts/run_paper.py config/paper.yaml     # 페이퍼 트레이딩 일일 사이클
+uv run python scripts/run_paper.py config/paper.yaml     # 페이퍼 트레이딩 일일 사이클 (실데이터)
 uv run python scripts/run_ml_experiment.py config/synthetic_demo.yaml # ML 3종 vs baseline
+uv run python scripts/build_dashboard.py config/paper.yaml # 페이퍼 계좌 웹 대시보드 (HTML)
 ```
 
 리포트는 `reports/output/`, 페이퍼 계좌 상태는 `state/`에 생성된다.
+
+## 실데이터 검증 결과 (2015-01 ~ 2026-07)
+
+전체 리포트: `docs/reports/2026-07-04-realdata/` (지표·차트·월별 수익률 포함).
+
+| 전략 | CAGR | MDD | Sharpe |
+|---|---|---|---|
+| ts_momentum | 37.7% | -51.1% | 1.16 |
+| ts_momentum+regime+voltarget | 9.1% | **-13.4%** | 1.10 |
+| ma_crossover | 16.8% | -19.2% | 1.19 |
+| SPY (벤치마크) | 13.8% | -33.7% | 0.82 |
+
+정직한 요약: 리스크 오버레이(변동성 타게팅+레짐 필터)는 낙폭을 크게 줄이지만
+수익도 크게 줄인다 — Sharpe 기준으로는 raw 모멘텀과 비등하다. 또한 이 유니버스는
+생존자 편향으로 절대 수익률이 상방 왜곡돼 있다. 해석 기준은 항상 상대 비교.
+walk-forward OOS(MA crossover)는 CAGR 19.9%, MDD -15.1%, Sharpe 1.34.
 
 ## 구조
 
@@ -37,13 +54,13 @@ config/            YAML 설정 (기본 mode: backtest, live는 3중 잠금)
 src/quant_platform/
   data/            수집(yfinance/synthetic), 표준 OHLCV 스키마, parquet 캐시, 검증기
   features/        피처 11종 + no-lookahead 검증 유틸 (레지스트리 기반 전수 테스트)
-  strategies/      공통 Strategy 인터페이스 + baseline 5종 + ML 3종 + 오버레이(변동성 타게팅)
+  strategies/      공통 Strategy 인터페이스 + baseline 5종 + ML 3종 + 오버레이(변동성 타게팅, 레짐 필터)
   backtest/        이벤트 루프 엔진, 비용 모델, 지표 (CAGR/MDD/Sharpe/...)
   risk/            RiskManager + ApprovedOrder (우회 불가 관문)
   execution/       시뮬레이터 실행기, 페이퍼 트레이딩, 브로커 어댑터(dry-run)
   research/        walk-forward 파라미터 탐색
   reporting/       markdown+차트 비교/과최적화 리포트
-tests/             64개 테스트 (누수/우회/비용/결정론/잠금/검증기/동등성)
+tests/             78개 테스트 (누수/우회/비용/결정론/잠금/검증기/동등성)
 docs/              DECISIONS.md (모든 설계 결정과 근거), DATA_LIMITATIONS.md
 notebooks/         탐색용 (프로덕션 로직 금지)
 ```
@@ -62,7 +79,8 @@ notebooks/         탐색용 (프로덕션 로직 금지)
 
 ## 다음 단계
 
-- 개선 로드맵: `docs/ROADMAP.md` (실데이터 검증이 최우선).
+- 개선 로드맵: `docs/ROADMAP.md` (실데이터 검증·리스크 오버레이 완료 —
+  다음은 파라미터 안정성 heatmap과 부트스트랩 신뢰구간).
 - Phase 3 (ML): 구현 완료 — 롤링 재학습으로 equity 전체가 OOS. baseline을
   이기지 못하면 그렇게 보고한다 (run_ml_experiment.py가 stdout에 판정 출력).
 - 실거래: 인터페이스와 dry-run까지만 구현됨. 실계좌 전송 코드는 의도적으로

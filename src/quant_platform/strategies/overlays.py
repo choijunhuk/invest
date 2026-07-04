@@ -42,3 +42,34 @@ class VolatilityTargetOverlay:
         scale = (self.vol_target_annual / realized).clip(upper=1.0)
         # 변동성 미확정(warmup) 구간은 진입하지 않는 쪽이 보수적
         return (sig * scale).fillna(0.0)
+
+
+class RegimeFilterOverlay:
+    """레짐 필터: 벤치마크가 장기 이평선 아래면 위험자산 비중을 줄인다.
+
+    - 벤치마크 수정종가 > SMA(ma_window)면 risk-on (배율 1.0),
+      아니면 risk-off (배율 risk_off_scale, 기본 0.0 = 전량 현금).
+    - 레짐은 t일 종가로 판정 → 체결은 t+1일 시가. 엔진의 체결 계약과
+      동일하므로 lookahead 없음 (test_overlays.py가 검증).
+    - 벤치마크 SMA warmup 구간과 벤치마크에 없는 날짜는 보수적으로
+      risk-off 취급 (NaN 비교 → False).
+    """
+
+    def __init__(self, base, benchmark: pd.DataFrame, ma_window: int = 200,
+                 risk_off_scale: float = 0.0):
+        self.base = base
+        self.ma_window = ma_window
+        self.risk_off_scale = risk_off_scale
+        px = benchmark["adj_close"]
+        risk_on = px > px.rolling(ma_window).mean()
+        self._scale = risk_on.astype(float) * (1.0 - risk_off_scale) + risk_off_scale
+        self.name = f"{base.name}+regime"
+
+    def params(self) -> dict:
+        return {**self.base.params(), "regime_ma_window": self.ma_window,
+                "risk_off_scale": self.risk_off_scale}
+
+    def generate_signals(self, data: pd.DataFrame) -> pd.Series:
+        sig = self.base.generate_signals(data)
+        scale = self._scale.reindex(data.index).ffill().fillna(self.risk_off_scale)
+        return sig * scale

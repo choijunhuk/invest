@@ -69,3 +69,9 @@
 - **합성 데모 계좌와 실데이터 계좌의 상태 파일 분리** — state/paper_account_demo.json vs paper_account.json. 데모 리플레이가 실계좌 이력을 오염시키는 사고 방지.
 - **PaperAccount에 equity_history 추가** — 일별 평가액 이력 없이는 수익 곡선을 그릴 수 없다. 사이클마다 (날짜, 평가액) append.
 - **config/paper.yaml을 yfinance로 전환** — 실운영용. 네트워크 없는 데모는 synthetic_demo.yaml로 명시적 분리.
+
+## 리스크 오버레이 실데이터 검증 (사용자 요청: "모델 더 좋게", 2026-07-04)
+
+- **레짐 필터도 오버레이로 구현 (RegimeFilterOverlay)** — 벤치마크 수정종가 > 200일 SMA면 risk-on. 판정은 t일 종가, 체결은 t+1일 시가라 엔진 계약과 동일하게 누수 없음. warmup·결측일은 보수적으로 risk-off.
+- **실데이터(2015~2026) 결과를 미화 없이 기록** — 오버레이는 MDD를 -51% → -13.4%로 깎지만 CAGR도 37.7% → 9.1%로 깎는다. Sharpe는 raw 1.16 vs regime+voltarget 1.10로 비등, 레짐 단독은 0.66으로 실패(2023 회복장을 SPY 200일선이 늦게 켜져서 놓침 + whipsaw 비용). "낙폭 통제 수단으로는 유효, 수익 개선 수단으로는 아님"이 정직한 결론.
+- **오버레이 파라미터 손튜닝 금지** — risk_off_scale/vol_target을 실데이터 보고 고르면 그게 곧 과최적화다. 개선하려면 walk-forward 선택 대상에 넣는 것이 규율 (ROADMAP 반영).

@@ -14,7 +14,10 @@ from quant_platform.data.loader import fetch_ohlcv, load_universe
 from quant_platform.modes import resolve_execution_mode
 from quant_platform.risk.manager import RiskManager
 from quant_platform.reporting.report import write_comparison_report
-from quant_platform.strategies.baselines import default_baselines
+from quant_platform.strategies.baselines import (TimeSeriesMomentum,
+                                                 default_baselines)
+from quant_platform.strategies.overlays import (RegimeFilterOverlay,
+                                                VolatilityTargetOverlay)
 from quant_platform.utils.config import load_config
 from quant_platform.utils.logging import get_logger, setup_logging
 
@@ -46,7 +49,14 @@ def main() -> None:
         allow_short=cfg.backtest.allow_short,
     )
 
-    results = [engine.run(market, s) for s in default_baselines()]
+    # baseline 5종 + 최고 수익/최악 낙폭인 ts_momentum의 리스크 오버레이 변형.
+    # 레짐 필터는 벤치마크(SPY) 200일선 기준이라 bench_df가 필요하다.
+    strategies = default_baselines() + [
+        RegimeFilterOverlay(TimeSeriesMomentum(), bench_df),
+        VolatilityTargetOverlay(TimeSeriesMomentum()),
+        VolatilityTargetOverlay(RegimeFilterOverlay(TimeSeriesMomentum(), bench_df)),
+    ]
+    results = [engine.run(market, s) for s in strategies]
 
     # 벤치마크: 비용 없는 지수(SPY) 보유 성과. 포트폴리오용 리스크 한도
     # (종목당 20% 등)를 단일 지수에 적용하는 것은 의미가 없으므로 엔진을
