@@ -1,11 +1,11 @@
 # 페이퍼 트레이딩 설정. mode: paper — live는 여기서도 켤 수 없다.
-# 데모에서는 synthetic 소스, 실환경에서는 source를 yfinance로 바꾼다.
+# 데모용 synthetic 설정은 config/synthetic_demo.yaml 참고.
 
 mode: paper
 live_trading_enabled: false
 
 data:
-  source: synthetic
+  source: yfinance
   universe: [AAPL, MSFT, NVDA, AMZN, GOOGL, META, BRK-B, JPM, JNJ, XOM]
   benchmark: SPY
   start: "2024-01-01"
