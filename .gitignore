@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+*.egg-info/
+.pytest_cache/
+
+# 데이터 캐시 (원본 응답은 로컬 캐시일 뿐, 재현은 코드+설정으로)
+data_cache/
+
+# 백테스트/페이퍼 트레이딩 산출물 (재현 가능하므로 커밋하지 않음)
+reports/output/
+state/
+
+# 편집기
+.idea/
+.vscode/
